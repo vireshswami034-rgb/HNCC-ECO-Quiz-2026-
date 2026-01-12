@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HNCC Eco-Biz Master Portal</title>
+    <style>
+        :root { --gold: #f1c40f; --blue: #0a1a4a; --bg: #050510; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; text-align: center; overflow-x: hidden; }
+        
+        /* Header & Vertical Logos */
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 40px; background: rgba(0,0,0,0.9); border-bottom: 3px solid var(--gold); }
+        .logo-display { height: 120px; width: 90px; background: #fff; border-radius: 5px; object-fit: contain; padding: 5px; box-shadow: 0 0 10px rgba(241, 196, 15, 0.3); border: 1px solid var(--gold); }
+        .header-text h1 { margin: 0; color: var(--gold); font-size: 1.3rem; text-transform: uppercase; letter-spacing: 1px; }
+        
+        nav { background: #16213e; padding: 10px; display: flex; justify-content: center; gap: 20px; border-bottom: 1px solid var(--gold); }
+        .nav-link { color: var(--gold); cursor: pointer; font-weight: bold; padding: 8px 20px; border-radius: 5px; }
+
+        .container { max-width: 1100px; margin: 20px auto; padding: 20px; }
+        .card { background: rgba(255,255,255,0.05); backdrop-filter: blur(15px); padding: 25px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        
+        /* Big Reveal Overlay */
+        #big-ans-reveal { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.95); z-index: 10000; display: none;
+            flex-direction: column; justify-content: center; align-items: center;
+        }
+        #big-ans-text { font-size: 5.5rem; color: var(--gold); font-weight: bold; text-shadow: 0 0 50px var(--gold); margin: 20px; padding: 0 50px; text-transform: uppercase; }
+
+        .timer { font-size: 4rem; color: var(--gold); font-weight: bold; font-family: monospace; margin: 10px 0; }
+        .q-frame { border: 3px solid var(--gold); border-radius: 20px; padding: 25px; background: linear-gradient(135deg, #1e3799, #0a1a4a); margin: 20px 0; min-height: 180px; }
+        #game-q-img { max-height: 400px; max-width: 95%; border-radius: 12px; border: 3px solid white; display: none; margin: 0 auto 20px auto; }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .opt-box { background: rgba(255,255,255,0.1); border: 2px solid var(--gold); padding: 18px; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 1.1rem; }
+        .opt-box.disabled { pointer-events: none; opacity: 0.6; }
+        .correct { background: #2ecc71 !important; border-color: #27ae60 !important; }
+        .wrong { background: #e74c3c !important; border-color: #c0392b !important; }
+
+        .input-group { background: rgba(0,0,0,0.4); padding: 20px; border-radius: 15px; text-align: left; margin-bottom: 20px; border: 1px solid #444; }
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #555; background: #0f172a; color: white; box-sizing: border-box; }
+        label { font-size: 0.8rem; color: var(--gold); font-weight: bold; text-transform: uppercase; }
+        .btn { background: var(--gold); color: #000; border: none; padding: 12px 35px; border-radius: 30px; font-weight: bold; cursor: pointer; margin: 5px; }
+        
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 15px; background: rgba(0,0,0,0.6); font-size: 0.85rem; }
+        .admin-table th { background: var(--gold); color: black; padding: 10px; }
+        .admin-table td { border: 1px solid #444; padding: 8px; text-align: center; }
+        .hidden { display: none !important; }
+        .status-badge { background: #e67e22; padding: 8px 20px; border-radius: 15px; font-weight: bold; margin-bottom: 10px; display: inline-block; }
+    </style>
+</head>
+<body onkeydown="handleHotkeys(event)">
+
+<div id="big-ans-reveal">
+    <div style="color:white; font-size: 2rem; letter-spacing: 5px;">OFFICIAL ANSWER</div>
+    <div id="big-ans-text">---</div>
+    <button class="btn" onclick="closeReveal()">CLOSE (ESC)</button>
+</div>
+
+<div class="header">
+    <img id="view-clg-logo" class="logo-display" src="" alt="CLG">
+    <div class="header-text">
+        <p style="color:white; font-weight: bold;">S. A. P. D. J. Pathshala's</p>
+        <h1>HIRACHAND NEMCHAND COLLEGE OF COMMERCE</h1>
+        <p style="color:#3498db; font-size: 1.1rem; font-weight:bold;">Eco-Biz 2026: Economics & Banking Quiz</p>
+    </div>
+    <img id="view-comp-logo" class="logo-display" src="" alt="Comp">
+</div>
+
+<nav>
+    <div class="nav-link" onclick="show('reg')">REGISTRATION</div>
+    <div class="nav-link" onclick="tryPlay()">PLAY ARENA</div>
+    <div class="nav-link" onclick="tryAdmin()">ADMIN PANEL</div>
+</nav>
+
+<div id="reg" class="container">
+    <div class="card">
+        <h2 style="color:var(--gold)">Team Registration</h2>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+            <div class="input-group">
+                <label>Student 1:</label>
+                <input type="text" id="reg-s1" placeholder="Name"><input type="text" id="reg-s1-p" placeholder="Phone">
+                <label>ID Photo (S1):</label><input type="file" onchange="encodeFile(this, 's1_id')">
+            </div>
+            <div class="input-group">
+                <label>Student 2:</label>
+                <input type="text" id="reg-s2" placeholder="Name"><input type="text" id="reg-s2-p" placeholder="Phone">
+                <label>ID Photo (S2):</label><input type="file" onchange="encodeFile(this, 's2_id')">
+            </div>
+        </div>
+        <div class="input-group">
+            <label>College:</label><input type="text" id="reg-college">
+            <label>Coordinator:</label>
+            <input type="text" id="reg-coord" placeholder="Name"><input type="text" id="reg-coord-p" placeholder="Phone">
+        </div>
+        <div class="input-group">
+            <center>
+                <p style="color:var(--gold); font-weight:bold;">Scan to Pay</p>
+                <img id="reg-qr-img" style="width:150px; background:white; padding:5px; border-radius:10px; border: 2px solid var(--gold);" src="">
+                <label style="display:block; margin-top:10px;">Payment SS:</label>
+                <input type="file" onchange="encodeFile(this, 'pay_ss')">
+            </center>
+        </div>
+        <button class="btn" onclick="submitReg()">Submit Registration</button>
+    </div>
+</div>
+
+<div id="play" class="container hidden">
+    <div class="card">
+        <div id="current-status" class="status-badge">CTRL+Z: NEXT | ENT+SPC: ANS</div>
+        <div id="timer" class="timer">00</div>
+        <div class="q-frame">
+            <img id="game-q-img" src="">
+            <h2 id="game-q">Awaiting Launch...</h2>
+        </div>
+        <div id="game-options" class="options-grid hidden">
+            <div class="opt-box" id="opt-0" onclick="checkAns(0)"></div>
+            <div class="opt-box" id="opt-1" onclick="checkAns(1)"></div>
+            <div class="opt-box" id="opt-2" onclick="checkAns(2)"></div>
+            <div class="opt-box" id="opt-3" onclick="checkAns(3)"></div>
+        </div>
+        <div style="margin-top:50px;">
+            <h3 style="color:var(--gold)">🏆 LEADERBOARD</h3>
+            <table class="admin-table"><thead id="score-head"></thead><tbody id="score-body"></tbody></table>
+        </div>
+    </div>
+</div>
+
+<div id="admin" class="container hidden">
+    <div class="card">
+        <h2 style="color:var(--gold)">Admin Master Panel</h2>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+            <div class="input-group">
+                <h3>Question Bank</h3>
+                <textarea id="a-q" placeholder="Question Text"></textarea>
+                <label>Question Image:</label><input type="file" onchange="encodeFile(this, 'temp_q_img')">
+                <input type="text" id="in-0" placeholder="Option A / Answer Text">
+                <input type="text" id="in-1" placeholder="Option B">
+                <input type="text" id="in-2" placeholder="Option C">
+                <input type="text" id="in-3" placeholder="Option D">
+                <label>Correct Index (0-3):</label><input type="number" id="a-correct" value="0">
+                <button class="btn" onclick="saveQ()">Save Question</button>
+                <button class="btn" style="background:#3498db; color:white;" onclick="exportToWord('q')">Download Bank</button>
+            </div>
+            <div class="input-group">
+                <h3>Settings</h3>
+                <label>College Logo:</label><input type="file" onchange="uploadLogo(this, 'clg')">
+                <label>Competition Logo:</label><input type="file" onchange="uploadLogo(this, 'comp')">
+                <label>Payment QR:</label><input type="file" onchange="uploadLogo(this, 'qr')">
+                <button class="btn" style="background:#e74c3c; color:white; width:100%; margin-top:20px;" onclick="resetScores()">Clear All</button>
+            </div>
+        </div>
+        <div class="input-group">
+            <h3>Registrations</h3>
+            <table class="admin-table">
+                <thead><tr><th>College</th><th>S1</th><th>S2</th><th>IDs / Pay</th></tr></thead>
+                <tbody id="admin-student-list"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('hncc_final_v50')) || { students: [], questions: [], qr: "", clgLogo: "", compLogo: "" };
+    let scores = JSON.parse(localStorage.getItem('hncc_scores_v50')) || {};
+    let currentIndex = -1; let currentQ = null; let clock; let temp = {}; let keysPressed = {};
+
+    function save() { 
+        localStorage.setItem('hncc_final_v50', JSON.stringify(db)); 
+        localStorage.setItem('hncc_scores_v50', JSON.stringify(scores)); 
+    }
+
+    function show(id) {
+        document.querySelectorAll('.container').forEach(c => c.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        if(id === 'play') updateScoreTable();
+        if(id === 'admin') renderAdminData();
+        applyLogos();
+    }
+
+    // HOTKEYS: Ctrl+Z for NEXT, Enter+Space for ANSWER
+    function handleHotkeys(e) {
+        keysPressed[e.key] = true;
+        if (e.ctrlKey && e.key === 'z') { e.preventDefault(); triggerNext(); }
+        if (keysPressed['Enter'] && keysPressed[' ']) { e.preventDefault(); revealBigAns(); }
+        if (e.key === "Escape") closeReveal();
+    }
+    document.onkeyup = (e) => { delete keysPressed[e.key]; };
+
+    function tryAdmin() { if(prompt("Pass:") === "hncc@123") show('admin'); }
+    function tryPlay() { if(prompt("Pass:") === "eco@play") show('play'); }
+
+    function applyLogos() {
+        if(db.clgLogo) document.getElementById('view-clg-logo').src = db.clgLogo;
+        if(db.compLogo) document.getElementById('view-comp-logo').src = db.compLogo;
+        if(db.qr) document.getElementById('reg-qr-img').src = db.qr;
+    }
+
+    function uploadLogo(input, type) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            if(type === 'clg') db.clgLogo = e.target.result;
+            if(type === 'comp') db.compLogo = e.target.result;
+            if(type === 'qr') db.qr = e.target.result;
+            save(); applyLogos(); alert("Updated!");
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    function encodeFile(input, key) {
+        const reader = new FileReader();
+        reader.onload = (e) => { temp[key] = e.target.result; };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    function submitReg() {
+        db.students.push({
+            clg: document.getElementById('reg-college').value,
+            s1: document.getElementById('reg-s1').value, s2: document.getElementById('reg-s2').value,
+            s1id: temp.s1_id || "", s2id: temp.s2_id || "", pay: temp.pay_ss || ""
+        });
+        save(); alert("Saved!");
+    }
+
+    function saveQ() {
+        db.questions.push({
+            id: Date.now(), text: document.getElementById('a-q').value,
+            image: temp.temp_q_img || null,
+            opts: [document.getElementById('in-0').value, document.getElementById('in-1').value, document.getElementById('in-2').value, document.getElementById('in-3').value],
+            correct: document.getElementById('a-correct').value 
+        });
+        temp.temp_q_img = null; save(); alert("Question Saved!");
+    }
+
+    function renderAdminData() {
+        document.getElementById('admin-student-list').innerHTML = db.students.map(s => `<tr><td>${s.clg}</td><td>${s.s1}</td><td>${s.s2}</td><td>IDs Loaded</td></tr>`).join('');
+    }
+
+    function triggerNext() {
+        if(db.questions.length === 0) return alert("No questions!");
+        if(currentIndex + 1 >= db.questions.length) return alert("End of quiz!");
+        
+        currentIndex++;
+        currentQ = db.questions[currentIndex];
+        show('play');
+        document.getElementById('game-q').innerText = currentQ.text;
+        
+        const qImg = document.getElementById('game-q-img');
+        if(currentQ.image) { 
+            qImg.src = currentQ.image; qImg.style.display = "block"; 
+            document.getElementById('game-options').classList.add('hidden'); // Hide buttons for image Qs
+        } else { 
+            qImg.style.display = "none"; 
+            document.getElementById('game-options').classList.remove('hidden');
+            document.querySelectorAll('.opt-box').forEach((b, i) => { b.innerText = currentQ.opts[i]; b.className = 'opt-box'; });
+        }
+        startTimer(30);
+    }
+
+    function startTimer(t) {
+        let cur = t; clearInterval(clock);
+        clock = setInterval(() => {
+            document.getElementById('timer').innerText = cur < 10 ? "0"+cur : cur;
+            if(cur-- <= 0) { clearInterval(clock); revealBigAns(); }
+        }, 1000);
+    }
+
+    function checkAns(idx) {
+        clearInterval(clock);
+        document.querySelectorAll('.opt-box').forEach(b => b.classList.add('disabled'));
+        if(idx == currentQ.correct) document.getElementById('opt-'+idx).classList.add('correct');
+        else {
+            document.getElementById('opt-'+idx).classList.add('wrong');
+            document.getElementById('opt-'+currentQ.correct).classList.add('correct');
+        }
+    }
+
+    function revealBigAns() {
+        if(!currentQ) return;
+        // Logic to show Text Answer instead of Index
+        document.getElementById('big-ans-text').innerText = currentQ.opts[currentQ.correct];
+        document.getElementById('big-ans-reveal').style.display = "flex";
+    }
+
+    function closeReveal() { document.getElementById('big-ans-reveal').style.display = "none"; }
+
+    function updateScoreTable() {
+        let head = `<tr><th>Team</th><th>Score</th></tr>`;
+        document.getElementById('score-head').innerHTML = head;
+        document.getElementById('score-body').innerHTML = [1,2,3,4,5,6].map(t => `<tr><td>Team ${t}</td><td>0</td></tr>`).join('');
+    }
+
+    function exportToWord(type) {
+        let text = (type==='q') ? "Q BANK\n" : "STUDENTS\n";
+        const blob = new Blob([text], {type: "application/msword"});
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = type + ".doc";
+        link.click();
+    }
+
+    function resetScores() { if(confirm('Clear?')) { localStorage.clear(); location.reload(); } }
+    window.onload = () => { applyLogos(); show('reg'); };
+</script>
+</body>
+</html>
